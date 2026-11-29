@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#143628" />
+  <title>Coletor de Inventário — Rio Verde</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root {
+      --primary: #143628;
+      --primary-light: #235842;
+      --accent: #D49B27;
+      --bg: #F6F5F0;
+      --card: #FFFFFF;
+      --text: #1E2D3D;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --danger: #DC2626;
+      --warning: #D97706;
+      --success: #16A34A;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    }
+    header h1 { margin: 0; font-size: 1rem; font-weight: 700; }
+
+    /* Semáforo de Sincronização */
+    .sync-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .sync-online { background: #DCFCE7; color: #166534; }
+    .sync-pending { background: #FEF3C7; color: #92400E; }
+    .sync-offline { background: #FEE2E2; color: #991B1B; }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .sync-online .dot { background: var(--success); }
+    .sync-pending .dot { background: var(--warning); }
+    .sync-offline .dot { background: var(--danger); }
+
+    .banner-offline-warn {
+      display: none;
+      background: #FEF3C7;
+      color: #92400E;
+      font-size: 0.78rem;
+      padding: 8px 14px;
+      text-align: center;
+      border-bottom: 1px solid #F59E0B;
+      font-weight: 600;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 12px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid #EEF2F6;
+      padding-bottom: 8px;
+    }
+    .card-header h2 { margin: 0; font-size: 0.9rem; color: var(--primary); text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    @media (max-width: 520px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(20, 54, 40, 0.15);
+    }
+    input:disabled { background: #F1F5F9; color: #94A3B8; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .checkbox-row input { width: auto; margin: 0; }
+
+    .input-with-btn { display: flex; gap: 6px; }
+    .input-with-btn input { flex: 1; }
+
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 11px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    button:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-accent { background: var(--accent); color: #143628; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    /* Câmera Scanner */
+    #scanner-box {
+      display: none;
+      background: #000;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 12px;
+      position: relative;
+    }
+    #scanner-video { width: 100%; max-height: 240px; object-fit: cover; display: block; }
+    .scanner-overlay {
+      position: absolute;
+      inset: 0;
+      border: 2px solid rgba(212, 155, 39, 0.85);
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 8px;
+    }
+    .scanner-hint {
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 4px;
+      pointer-events: auto;
+    }
+
+    /* Cards de Itens */
+    .item-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .item-card.status-VENCIDO { border-left-color: var(--danger); background: #FEF2F2; }
+    .item-card.status-AVARIADO { border-left-color: var(--warning); background: #FFFBEB; }
+    .item-card.status-INSERVIVEL { border-left-color: #64748B; background: #F8FAFC; }
+
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .item-title { font-weight: 700; font-size: 0.94rem; margin: 0 0 4px 0; }
+    .item-meta { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+    .item-qty {
+      background: var(--primary);
+      color: #fff;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+      text-transform: uppercase;
+    }
+    .tag-BOM { background: #DCFCE7; color: #166534; }
+    .tag-AVARIADO { background: #FEF3C7; color: #92400E; }
+    .tag-VENCIDO { background: #FEE2E2; color: #991B1B; }
+    .tag-INSERVIVEL { background: #E2E8F0; color: #334155; }
+
+    .cloud-status {
+      font-size: 0.7rem;
+      font-weight: 600;
+      margin-top: 6px;
+      display: inline-block;
+    }
+    .cloud-ok { color: var(--success); }
+    .cloud-wait { color: var(--warning); }
+
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 100;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
+    }
+    .bottom-stats { font-size: 0.78rem; line-height: 1.25; }
+    .bottom-stats strong { display: block; font-size: 0.92rem; color: var(--primary); }
+
+    .alert-vencido {
+      display: none;
+      background: #FEE2E2;
+      color: #991B1B;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Inventário de Consumo</h1>
+  <span class="sync-badge sync-online" id="sync-badge">
+    <span class="dot"></span>
+    <span id="sync-text">Conectado</span>
+  </span>
+</header>
+
+<div class="banner-offline-warn" id="offline-banner">
+  ⚠️ Modo Off-line ativo: os dados estão salvos no aparelho e subirão automaticamente quando houver internet. Não limpe o histórico do navegador.
+</div>
+
+<div class="container">
+
+  <!-- 1. IDENTIFICAÇÃO DO BLOCO -->
+  <div class="card">
+    <div class="card-header">
+      <h2>1. Bloco de Coleta</h2>
+      <span style="font-size: 0.72rem; font-weight: 700; color: var(--muted);" id="display-bloco-id"></span>
+    </div>
+
+    <div class="form-group">
+      <label for="unidade_organizacional">Unidade / Setor / Sala *</label>
+      <input type="text" id="unidade_organizacional" placeholder="Ex: Almoxarifado Central - Setor B" />
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="responsavel_coleta">Responsável pela Coleta *</label>
+        <input type="text" id="responsavel_coleta" placeholder="Nome completo" />
+      </div>
+      <div class="form-group">
+        <label for="matricula_responsavel">Matrícula / ID</label>
+        <input type="text" id="matricula_responsavel" placeholder="Ex: 123456" />
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="observacoes_bloco">Observações do Bloco</label>
+      <input type="text" id="observacoes_bloco" placeholder="Ex: Prateleira 04 em manutenção..." />
+    </div>
+  </div>
+
+  <!-- 2. FORMULÁRIO DE REGISTRO -->
+  <div class="card">
+    <div class="card-header">
+      <h2>2. Registrar Material</h2>
+      <button type="button" class="btn-outline btn-sm" id="btn-limpar-form">Limpar</button>
+    </div>
+
+    <div id="scanner-box">
+      <video id="scanner-video" playsinline></video>
+      <div class="scanner-overlay">
+        <span class="scanner-hint">Aponte para o código de barras • <u style="cursor:pointer" id="btn-fechar-scanner">Fechar</u></span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="codigo_barras_ean">Código de Barras (EAN)</label>
+        <div class="input-with-btn">
+          <input type="text" id="codigo_barras_ean" placeholder="Bipar ou digitar" />
+          <button type="button" class="btn-accent" id="btn-abrir-scanner">📷 Ler</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="codigo_item">Código Interno / Patrimônio *</label>
+        <input type="text" id="codigo_item" placeholder="Ex: MAT-00458" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="descricao">Descrição do Material *</label>
+        <input type="text" id="descricao" placeholder="Ex: Papel A4 75g/m² Resma 500fls" />
+      </div>
+      <div class="form-group">
+        <label for="categoria">Categoria</label>
+        <select id="categoria">
+          <option value="Material de Expediente">Material de Expediente</option>
+          <option value="Material de Limpeza e Higiene">Material de Limpeza e Higiene</option>
+          <option value="Copa e Cozinha">Copa e Cozinha</option>
+          <option value="Material Médico / Hospitalar">Material Médico / Hospitalar</option>
+          <option value="Manutenção e Elétrica">Manutenção e Elétrica</option>
+          <option value="Outros">Outros</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label for="quantidade_contada">Quantidade Contada *</label>
+        <input type="number" id="quantidade_contada" min="0.01" step="any" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label for="unidade_medida">Unidade *</label>
+        <select id="unidade_medida">
+          <option value="UN">UN (Unidade)</option>
+          <option value="CX">CX (Caixa)</option>
+          <option value="PCT">PCT (Pacote)</option>
+          <option value="RESMA">RESMA</option>
+          <option value="FRASCO">FRASCO</option>
+          <option value="L">L (Litro)</option>
+          <option value="KG">KG (Quilograma)</option>
+          <option value="ROLO">ROLO</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="fator_conversao">Fator p/ Un. Base</label>
+        <input type="number" id="fator_conversao" value="1" min="1" step="any" />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="lote">Lote</label>
+        <input type="text" id="lote" placeholder="Ex: L2026-08B" />
+        <label class="checkbox-row">
+          <input type="checkbox" id="nao_se_aplica_lote" />
+          Não se aplica lote
+        </label>
+      </div>
+      <div class="form-group">
+        <label for="data_validade">Data de Validade</label>
+        <input type="date" id="data_validade" />
+        <label class="checkbox-row">
+          <input type="checkbox" id="nao_se_aplica_validade" />
+          Não se aplica validade
+        </label>
+      </div>
+    </div>
+
+    <div id="alerta-vencido" class="alert-vencido">
+      ⚠️ Data de validade vencida! Estado ajustado automaticamente para VENCIDO.
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label for="estado_conservacao">Estado de Conservação *</label>
+        <select id="estado_conservacao">
+          <option value="BOM">BOM (Pronto para uso)</option>
+          <option value="AVARIADO">AVARIADO (Embalagem danificada)</option>
+          <option value="VENCIDO">VENCIDO (Fora da validade)</option>
+          <option value="INSERVIVEL">INSERVÍVEL (Para descarte/baixa)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="localizacao_especifica">Localização Específica</label>
+        <input type="text" id="localizacao_especifica" placeholder="Ex: Corredor 2 - Estante A" />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="observacao_item">Observação do Item</label>
+      <input type="text" id="observacao_item" placeholder="Detalhes de avaria, divergência, etc." />
+    </div>
+
+    <button type="button" class="btn-primary" id="btn-salvar-item">+ Registrar Item no Inventário</button>
+  </div>
+
+  <!-- 3. ITENS DO BLOCO ATUAL -->
+  <div class="card">
+    <div class="card-header">
+      <h2>3. Itens deste Bloco (<span id="contador-itens">0</span>)</h2>
+      <button type="button" class="btn-outline btn-sm" id="btn-novo-bloco">Iniciar Novo Bloco</button>
+    </div>
+    <div id="lista-itens">
+      <p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">
+        Nenhum item registrado neste bloco ainda.
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- BARRA INFERIOR -->
+<div class="bottom-bar">
+  <div class="bottom-stats">
+    <strong id="resumo-total">0 registros</strong>
+    <span id="resumo-pendentes">0 aguardando nuvem</span>
+  </div>
+  <button type="button" class="btn-accent" id="btn-finalizar-bloco">✅ Concluir Bloco</button>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    initializeFirestore,
+    persistentLocalCache,
+    persistentMultipleTabManager,
+    collection,
+    doc,
+    setDoc,
+    addDoc,
+    query,
+    where,
+    onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  // =========================================================================
+  // 1. CONFIGURAÇÃO DO FIREBASE (PROJETO: inventario-rioverde)
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyAHrSr_LuVGSmgiRyQ33A2ahR90irZigwU",
+    authDomain: "inventario-rioverde.firebaseapp.com",
+    projectId: "inventario-rioverde",
+    storageBucket: "inventario-rioverde.firebasestorage.app",
+    messagingSenderId: "1097046699765",
+    appId: "1:1097046699765:web:e1537855376e4083721fbc",
+    measurementId: "G-CQ0VZ9RH9F"
+  };
+
+  const app = initializeApp(firebaseConfig);
+
+  // Ativa cache persistente local (IndexedDB) para operar 100% off-line
+  const db = initializeFirestore(app, {
+    localCache: persistentLocalCache({
+      tabManager: persistentMultipleTabManager()
+    })
+  });
+
+  // =========================================================================
+  // 2. ESTADO LOCAL DO BLOCO ATIVO E MONITORAMENTO DE REDE
+  // =========================================================================
+  const META_STORAGE_KEY = 'inventario_meta_bloco_ativo';
+  let unsubscribeSnapshot = null;
+  let itensDoBlocoAtual = [];
+  let pendentesDeNuvem = 0;
+
+  function gerarBlocoId() {
+    const agora = new Date();
+    const dataStr = agora.toISOString().slice(0, 10).replace(/-/g, '');
+    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+    return `BLK-${dataStr}-${rand}`;
+  }
+
+  function getISOLocal() {
+    const tzOffset = (new Date()).getTimezoneOffset() * 60000;
+    return (new Date(Date.now() - tzOffset)).toISOString().slice(0, 19) + '-03:00';
+  }
+
+  let metaBloco = JSON.parse(localStorage.getItem(META_STORAGE_KEY)) || {
+    bloco_id: gerarBlocoId(),
+    unidade_organizacional: "",
+    responsavel_coleta: "",
+    matricula_responsavel: "",
+    observacoes_bloco: "",
+    status: "ABERTO",
+    criado_em: getISOLocal()
+  };
+
+  function salvarMetaLocal() {
+    localStorage.setItem(META_STORAGE_KEY, JSON.stringify(metaBloco));
+  }
+
+  function atualizarSemaforoRede() {
+    const badge = document.getElementById('sync-badge');
+    const text = document.getElementById('sync-text');
+    const banner = document.getElementById('offline-banner');
+
+    if (!navigator.onLine) {
+      badge.className = 'sync-badge sync-offline';
+      text.textContent = pendentesDeNuvem > 0 ? `Off-line (${pendentesDeNuvem} na fila)` : 'Off-line (Salvo local)';
+      banner.style.display = 'block';
+    } else if (pendentesDeNuvem > 0) {
+      badge.className = 'sync-badge sync-pending';
+      text.textContent = `Sincronizando (${pendentesDeNuvem})...`;
+      banner.style.display = 'none';
+    } else {
+      badge.className = 'sync-badge sync-online';
+      text.textContent = 'Sincronizado na nuvem';
+      banner.style.display = 'none';
+    }
+
+    document.getElementById('resumo-pendentes').textContent =
+      pendentesDeNuvem === 0 ? 'Tudo sincronizado na nuvem' : `${pendentesDeNuvem} registro(s) aguardando sinal`;
+  }
+
+  window.addEventListener('online', atualizarSemaforoRede);
+  window.addEventListener('offline', atualizarSemaforoRede);
+
+  // =========================================================================
+  // 3. ESCUTA EM TEMPO REAL DO BLOCO ATUAL NO FIRESTORE (CACHE + NUVEM)
+  // =========================================================================
+  function escutarItensDoBloco(blocoId) {
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+    const q = query(
+      collection(db, "registros_inventario"),
+      where("bloco_id", "==", blocoId)
+    );
+
+    unsubscribeSnapshot = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+      const lista = [];
+      let pendentes = 0;
+
+      snapshot.forEach((docSnap) => {
+        const isPending = docSnap.metadata.hasPendingWrites;
+        if (isPending) pendentes++;
+        lista.push({
+          id: docSnap.id,
+          ...docSnap.data(),
+          _pendente: isPending
+        });
+      });
+
+      // Ordena do mais recente para o mais antigo
+      lista.sort((a, b) => (b.timestamp_registro || '').localeCompare(a.timestamp_registro || ''));
+
+      itensDoBlocoAtual = lista;
+      pendentesDeNuvem = pendentes;
+      renderizarLista();
+      atualizarSemaforoRede();
+    });
+  }
+
+  // =========================================================================
+  // 4. GRAVAÇÃO DE CABEÇALHO E ITENS (FUNCIONA OFF-LINE INSTANTANEAMENTE)
+  // =========================================================================
+  function sincronizarCabecalhoBloco(status = "ABERTO") {
+    if (!metaBloco.unidade_organizacional.trim() || !metaBloco.responsavel_coleta.trim()) return;
+
+    const payloadBloco = {
+      bloco_id: metaBloco.bloco_id,
+      versao_schema: "1.0",
+      unidade_organizacional: metaBloco.unidade_organizacional.trim(),
+      responsavel_coleta: metaBloco.responsavel_coleta.trim(),
+      matricula_responsavel: metaBloco.matricula_responsavel.trim(),
+      observacoes_bloco: metaBloco.observacoes_bloco.trim(),
+      status: status,
+      criado_em: metaBloco.criado_em,
+      atualizado_em: getISOLocal()
+    };
+
+    if (status === "FINALIZADO") {
+      payloadBloco.finalizado_em = getISOLocal();
+    }
+
+    // Grava no cache local e enfileira sem travar a interface
+    setDoc(doc(db, "blocos_inventario", metaBloco.bloco_id), payloadBloco, { merge: true })
+      .catch(err => console.error("Erro ao enfileirar bloco:", err));
+  }
+
+  function registrarItem() {
+    if (!metaBloco.unidade_organizacional.trim() || !metaBloco.responsavel_coleta.trim()) {
+      alert('Preencha a Unidade/Setor e o Responsável pela Coleta no topo antes de registrar itens.');
+      document.getElementById('unidade_organizacional').focus();
+      return;
+    }
+
+    const codigoItem = document.getElementById('codigo_item').value.trim();
+    const codigoEan = document.getElementById('codigo_barras_ean').value.trim();
+    const descricao = document.getElementById('descricao').value.trim();
+    const qtd = parseFloat(document.getElementById('quantidade_contada').value);
+
+    if (!descricao) {
+      alert('Informe a descrição do material.');
+      document.getElementById('descricao').focus();
+      return;
+    }
+    if (!codigoItem && !codigoEan) {
+      alert('Informe o Código Interno ou o Código de Barras.');
+      document.getElementById('codigo_item').focus();
+      return;
+    }
+    if (isNaN(qtd) || qtd <= 0) {
+      alert('Informe uma quantidade válida maior que zero.');
+      document.getElementById('quantidade_contada').focus();
+      return;
+    }
+
+    const naLote = document.getElementById('nao_se_aplica_lote').checked;
+    const lote = naLote ? null : (document.getElementById('lote').value.trim() || null);
+    const naValidade = document.getElementById('nao_se_aplica_validade').checked;
+    const dataValidade = naValidade ? null : (document.getElementById('data_validade').value || null);
+    const estado = document.getElementById('estado_conservacao').value;
+    const unidade = document.getElementById('unidade_medida').value;
+    const fator = parseFloat(document.getElementById('fator_conversao').value) || 1;
+
+    // Garante que o documento do bloco exista no Firestore
+    sincronizarCabecalhoBloco("ABERTO");
+
+    const novoRegistro = {
+      bloco_id: metaBloco.bloco_id,
+      unidade_organizacional: metaBloco.unidade_organizacional.trim(),
+      responsavel_coleta: metaBloco.responsavel_coleta.trim(),
+      codigo_item: codigoItem || codigoEan,
+      codigo_barras_ean: codigoEan || null,
+      descricao: descricao,
+      categoria: document.getElementById('categoria').value,
+      unidade_medida: unidade,
+      fator_conversao: fator,
+      quantidade_contada: qtd,
+      lote: lote,
+      nao_se_aplica_lote: naLote,
+      data_validade: dataValidade,
+      nao_se_aplica_validade: naValidade,
+      estado_conservacao: estado,
+      localizacao_especifica: document.getElementById('localizacao_especifica').value.trim(),
+      observacao_item: document.getElementById('observacao_item').value.trim(),
+      timestamp_registro: getISOLocal()
+    };
+
+    // Grava no cache local e enfileira para o Firestore
+    addDoc(collection(db, "registros_inventario"), novoRegistro)
+      .catch(err => console.error("Erro ao gravar registro:", err));
+
+    if (navigator.vibrate) navigator.vibrate(80);
+    limparFormularioItem(true);
+  }
+
+  // =========================================================================
+  // 5. INTERFACE, SCANNER E CONTROLE DE BLOCOS
+  // =========================================================================
+  function inicializarTela() {
+    document.getElementById('display-bloco-id').textContent = metaBloco.bloco_id;
+    document.getElementById('unidade_organizacional').value = metaBloco.unidade_organizacional || '';
+    document.getElementById('responsavel_coleta').value = metaBloco.responsavel_coleta || '';
+    document.getElementById('matricula_responsavel').value = metaBloco.matricula_responsavel || '';
+    document.getElementById('observacoes_bloco').value = metaBloco.observacoes_bloco || '';
+
+    ['unidade_organizacional', 'responsavel_coleta', 'matricula_responsavel', 'observacoes_bloco'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        metaBloco[id] = e.target.value;
+        salvarMetaLocal();
+      });
+    });
+
+    document.getElementById('nao_se_aplica_lote').addEventListener('change', (e) => {
+      const el = document.getElementById('lote');
+      el.disabled = e.target.checked;
+      if (e.target.checked) el.value = '';
+    });
+
+    document.getElementById('nao_se_aplica_validade').addEventListener('change', (e) => {
+      const el = document.getElementById('data_validade');
+      el.disabled = e.target.checked;
+      if (e.target.checked) el.value = '';
+      verificarValidade();
+    });
+
+    document.getElementById('data_validade').addEventListener('change', verificarValidade);
+    document.getElementById('btn-salvar-item').addEventListener('click', registrarItem);
+    document.getElementById('btn-limpar-form').addEventListener('click', () => limparFormularioItem(false));
+    document.getElementById('btn-abrir-scanner').addEventListener('click', iniciarScanner);
+    document.getElementById('btn-fechar-scanner').addEventListener('click', pararScanner);
+
+    document.getElementById('btn-finalizar-bloco').addEventListener('click', () => {
+      if (itensDoBlocoAtual.length === 0) {
+        alert('Registre pelo menos 1 item antes de concluir o bloco.');
+        return;
+      }
+      sincronizarCabecalhoBloco("FINALIZADO");
+      alert(`Bloco ${metaBloco.bloco_id} marcado como CONCLUÍDO!\n\n${pendentesDeNuvem > 0 ? 'Os dados estão salvos no aparelho e subirão automaticamente assim que houver conexão.' : 'Todos os itens já estão sincronizados na nuvem.'}`);
+    });
+
+    document.getElementById('btn-novo-bloco').addEventListener('click', () => {
+      if (confirm('Deseja iniciar um NOVO bloco de coleta (para outro setor/sala)?\n\nOs itens já registrados permanecem salvos na fila de sincronização.')) {
+        metaBloco = {
+          bloco_id: gerarBlocoId(),
+          unidade_organizacional: "",
+          responsavel_coleta: metaBloco.responsavel_coleta,
+          matricula_responsavel: metaBloco.matricula_responsavel,
+          observacoes_bloco: "",
+          status: "ABERTO",
+          criado_em: getISOLocal()
+        };
+        salvarMetaLocal();
+        document.getElementById('display-bloco-id').textContent = metaBloco.bloco_id;
+        document.getElementById('unidade_organizacional').value = '';
+        document.getElementById('observacoes_bloco').value = '';
+        limparFormularioItem(false);
+        escutarItensDoBloco(metaBloco.bloco_id);
+      }
+    });
+
+    escutarItensDoBloco(metaBloco.bloco_id);
+    atualizarSemaforoRede();
+  }
+
+  function verificarValidade() {
+    const naValidade = document.getElementById('nao_se_aplica_validade').checked;
+    const dataVal = document.getElementById('data_validade').value;
+    const alerta = document.getElementById('alerta-vencido');
+    const selectEstado = document.getElementById('estado_conservacao');
+
+    if (!naValidade && dataVal) {
+      const hoje = new Date().toISOString().slice(0, 10);
+      if (dataVal < hoje) {
+        alerta.style.display = 'block';
+        selectEstado.value = 'VENCIDO';
+        return;
+      }
+    }
+    alerta.style.display = 'none';
+  }
+
+  function limparFormularioItem(manterLocalizacao = false) {
+    const locAtual = document.getElementById('localizacao_especifica').value;
+    document.getElementById('codigo_barras_ean').value = '';
+    document.getElementById('codigo_item').value = '';
+    document.getElementById('descricao').value = '';
+    document.getElementById('quantidade_contada').value = '';
+    document.getElementById('fator_conversao').value = '1';
+    document.getElementById('lote').value = '';
+    document.getElementById('lote').disabled = false;
+    document.getElementById('nao_se_aplica_lote').checked = false;
+    document.getElementById('data_validade').value = '';
+    document.getElementById('data_validade').disabled = false;
+    document.getElementById('nao_se_aplica_validade').checked = false;
+    document.getElementById('estado_conservacao').value = 'BOM';
+    document.getElementById('observacao_item').value = '';
+    document.getElementById('alerta-vencido').style.display = 'none';
+    document.getElementById('localizacao_especifica').value = manterLocalizacao ? locAtual : '';
+  }
+
+  function renderizarLista() {
+    const container = document.getElementById('lista-itens');
+    document.getElementById('contador-itens').textContent = itensDoBlocoAtual.length;
+    document.getElementById('resumo-total').textContent = `${itensDoBlocoAtual.length} registro(s)`;
+
+    if (itensDoBlocoAtual.length === 0) {
+      container.innerHTML = `<p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">Nenhum item registrado neste bloco ainda.</p>`;
+      return;
+    }
+
+    container.innerHTML = itensDoBlocoAtual.map((item) => `
+      <div class="item-card status-${item.estado_conservacao}">
+        <div class="item-top">
+          <div>
+            <div class="item-title">${item.descricao}</div>
+            <div class="item-meta">
+              <span class="tag tag-${item.estado_conservacao}">${item.estado_conservacao}</span>
+              <strong>Cód:</strong> ${item.codigo_item} ${item.codigo_barras_ean ? `| <strong>EAN:</strong> ${item.codigo_barras_ean}` : ''}<br/>
+              <strong>Lote:</strong> ${item.nao_se_aplica_lote ? 'N/A' : (item.lote || 'Não informado')} |
+              <strong>Validade:</strong> ${item.nao_se_aplica_validade ? 'N/A' : (item.data_validade || 'Não informada')}
+              ${item.localizacao_especifica ? `<br/><strong>Local:</strong> ${item.localizacao_especifica}` : ''}
+              ${item.observacao_item ? `<br/><em>Obs: ${item.observacao_item}</em>` : ''}
+            </div>
+            <span class="cloud-status ${item._pendente ? 'cloud-wait' : 'cloud-ok'}">
+              ${item._pendente ? '⏳ Salvo no aparelho (aguardando sinal)' : '☁️ Sincronizado no Firestore'}
+            </span>
+          </div>
+          <div class="item-qty">${item.quantidade_contada} ${item.unidade_medida}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // =========================================================================
+  // 6. LEITOR DE CÓDIGO DE BARRAS VIA CÂMERA (HTTPS / VERCEL NATIVO)
+  // =========================================================================
+  let scannerStream = null;
+  let scannerInterval = null;
+
+  async function iniciarScanner() {
+    if (!('BarcodeDetector' in window)) {
+      alert('Navegador sem suporte nativo à leitura via câmera. Digite o código ou use leitor Bluetooth.');
+      return;
+    }
+
+    const box = document.getElementById('scanner-box');
+    const video = document.getElementById('scanner-video');
+
+    try {
+      scannerStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      });
+      video.srcObject = scannerStream;
+      await video.play();
+      box.style.display = 'block';
+
+      const detector = new BarcodeDetector({
+        formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'upc_a']
+      });
+
+      scannerInterval = setInterval(async () => {
+        if (video.readyState === video.HAVE_ENOUGH_DATA) {
+          try {
+            const barcodes = await detector.detect(video);
+            if (barcodes.length > 0) {
+              const codigoLido = barcodes[0].rawValue;
+              document.getElementById('codigo_barras_ean').value = codigoLido;
+              if (!document.getElementById('codigo_item').value) {
+                document.getElementById('codigo_item').value = codigoLido;
+              }
+              if (navigator.vibrate) navigator.vibrate(150);
+              pararScanner();
+            }
+          } catch (e) {}
+        }
+      }, 300);
+    } catch (err) {
+      alert('Permissão de câmera negada ou indisponível.');
+    }
+  }
+
+  function pararScanner() {
+    if (scannerInterval) clearInterval(scannerInterval);
+    if (scannerStream) {
+      scannerStream.getTracks().forEach(track => track.stop());
+    }
+    document.getElementById('scanner-box').style.display = 'none';
+  }
+
+  // Registro do Service Worker para abrir o app sem internet
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW:', err));
+    });
+  }
+
+  inicializarTela();
+</script>
+</body>
+</html>
