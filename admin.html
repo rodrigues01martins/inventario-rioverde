@@ -53,7 +53,7 @@
 
     .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
 
-    button {
+    button, .btn-link {
       border: none;
       border-radius: 6px;
       padding: 10px 16px;
@@ -63,9 +63,10 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      text-decoration: none;
       transition: opacity 0.15s;
     }
-    button:hover { opacity: 0.9; }
+    button:hover, .btn-link:hover { opacity: 0.9; }
     .btn-accent { background: var(--accent); color: #143628; }
     .btn-outline { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color: #fff; }
     .btn-sm { padding: 7px 12px; font-size: 0.8rem; }
@@ -200,6 +201,7 @@
     </div>
   </div>
   <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+    <a href="index.html" class="btn-link btn-outline btn-sm">← Voltar à Coleta</a>
     <button type="button" class="btn-outline btn-sm" onclick="window.print()">🖨️ Imprimir / PDF</button>
     <button type="button" class="btn-accent" id="btn-exportar-csv">📊 Baixar Planilha Excel (.CSV)</button>
   </div>
@@ -557,4 +559,47 @@
   // =========================================================================
   // 5. EXPORTAÇÃO CSV PARA EXCEL (UTF-8 BOM + PONTO-E-VÍRGULA)
   // =========================================================================
-  document.getElementById('btn
+  document.getElementById('btn-exportar-csv').addEventListener('click', () => {
+    const consolidado = gerarConsolidado();
+    if (consolidado.length === 0) {
+      alert('Não há dados consolidados para exportar.');
+      return;
+    }
+
+    const cabecalho = [
+      'Codigo_Item',
+      'Descricao',
+      'Categoria',
+      'Estado_Conservacao',
+      'Total_Unidades_Base',
+      'Qtd_Lancamentos',
+      'Setores'
+    ];
+
+    const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+    const linhas = consolidado.map(item => [
+      escapeCSV(item.codigo_item),
+      escapeCSV(item.descricao),
+      escapeCSV(item.categoria),
+      escapeCSV(item.estado_conservacao),
+      String(item.total_unidades_base).replace('.', ','),
+      item.ocorrencias,
+      escapeCSV(item.setores_lista)
+    ].join(';'));
+
+    const csvConteudo = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\n');
+    const blob = new Blob([csvConteudo], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dataHoje = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `inventario_rioverde_consolidado_${dataHoje}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+</script>
+</body>
+</html>
