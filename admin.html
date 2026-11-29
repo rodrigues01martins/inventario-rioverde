@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin — Inventário Rio Verde</title>
+  <style>
+    :root {
+      --primary: #143628;
+      --primary-light: #235842;
+      --accent: #D49B27;
+      --bg: #F6F5F0;
+      --card: #FFFFFF;
+      --text: #1E2D3D;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --danger: #DC2626;
+      --warning: #D97706;
+      --success: #16A34A;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: #DCFCE7;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22C55E;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+    }
+
+    .container { max-width: 1240px; margin: 0 auto; padding: 20px; }
+
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-accent { background: var(--accent); color: #143628; }
+    .btn-outline { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28); color: #fff; }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      border-top: 4px solid var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .kpi-card.danger { border-top-color: var(--danger); }
+    .kpi-card.accent { border-top-color: var(--accent); }
+    .kpi-label { font-size: 0.74rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-val { font-size: 1.65rem; font-weight: 800; color: var(--text); margin: 4px 0; }
+    .kpi-sub { font-size: 0.78rem; color: var(--muted); }
+
+    /* Card Principal e Toolbar */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #E2E8F0;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type="text"], select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="text"]:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Tabelas */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #E2E8F0;
+    }
+    th {
+      background: #F8FAFC;
+      color: var(--primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    tr:hover { background: #F8FAFC; }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .tag-BOM { background: #DCFCE7; color: #166534; }
+    .tag-AVARIADO { background: #FEF3C7; color: #92400E; }
+    .tag-VENCIDO { background: #FEE2E2; color: #991B1B; }
+    .tag-INSERVIVEL { background: #E2E8F0; color: #334155; }
+    .tag-FINALIZADO { background: #DCFCE7; color: #166534; }
+    .tag-ABERTO { background: #FEF3C7; color: #92400E; }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Impressão A4 Paisagem */
+    @media print {
+      @page { size: landscape; margin: 12mm; }
+      body { background: #fff; padding: 0; }
+      .no-print, .filters, .tabs { display: none !important; }
+      .card { border: none; padding: 0; box-shadow: none; }
+      header { background: #143628 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Painel Consolidador — Inventário Rio Verde</h1>
+    <div class="live-badge">
+      <span class="pulse"></span>
+      <span id="status-conexao">Conectado em tempo real ao Firestore</span>
+    </div>
+  </div>
+  <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" class="btn-outline btn-sm" onclick="window.print()">🖨️ Imprimir / PDF</button>
+    <button type="button" class="btn-accent" id="btn-exportar-csv">📊 Baixar Planilha Excel (.CSV)</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Blocos de Coleta</div>
+      <div class="kpi-val" id="kpi-blocos">0</div>
+      <div class="kpi-sub" id="kpi-blocos-detalhe">0 concluídos • 0 setores</div>
+    </div>
+    <div class="kpi-card accent">
+      <div class="kpi-label">Itens Únicos (SKUs)</div>
+      <div class="kpi-val" id="kpi-skus">0</div>
+      <div class="kpi-sub" id="kpi-registros">0 lançamentos registrados</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Volume Total (Un. Base)</div>
+      <div class="kpi-val" id="kpi-volume">0</div>
+      <div class="kpi-sub">Soma multiplicada pelo fator</div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">Ocorrências de Conservação</div>
+      <div class="kpi-val" id="kpi-alertas">0</div>
+      <div class="kpi-sub">Avariados, vencidos ou inservíveis</div>
+    </div>
+  </div>
+
+  <!-- CONTEÚDO TABULAR -->
+  <div class="card">
+    <div class="toolbar">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-aba="consolidado">1. Consolidado por Item</button>
+        <button type="button" class="tab-btn" data-aba="detalhado">2. Lançamentos por Setor</button>
+        <button type="button" class="tab-btn" data-aba="blocos">3. Blocos de Coleta</button>
+      </div>
+
+      <div class="filters">
+        <input type="text" id="filtro-texto" placeholder="Buscar código, item, setor..." />
+        <select id="filtro-categoria">
+          <option value="">Todas as Categorias</option>
+          <option value="Material de Expediente">Material de Expediente</option>
+          <option value="Material de Limpeza e Higiene">Material de Limpeza e Higiene</option>
+          <option value="Copa e Cozinha">Copa e Cozinha</option>
+          <option value="Material Médico / Hospitalar">Material Médico / Hospitalar</option>
+          <option value="Manutenção e Elétrica">Manutenção e Elétrica</option>
+          <option value="Outros">Outros</option>
+        </select>
+        <select id="filtro-estado">
+          <option value="">Todos os Estados</option>
+          <option value="BOM">BOM</option>
+          <option value="AVARIADO">AVARIADO</option>
+          <option value="VENCIDO">VENCIDO</option>
+          <option value="INSERVIVEL">INSERVÍVEL</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap" id="tabela-container">
+      <div class="empty-state">Carregando dados do Firestore...</div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+  import {
+    getFirestore,
+    collection,
+    onSnapshot
+  } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+  // =========================================================================
+  // 1. CONFIGURAÇÃO DO FIREBASE (PROJETO: inventario-rioverde)
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyAHrSr_LuVGSmgiRyQ33A2ahR90irZigwU",
+    authDomain: "inventario-rioverde.firebaseapp.com",
+    projectId: "inventario-rioverde",
+    storageBucket: "inventario-rioverde.firebasestorage.app",
+    messagingSenderId: "1097046699765",
+    appId: "1:1097046699765:web:e1537855376e4083721fbc",
+    measurementId: "G-CQ0VZ9RH9F"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  // =========================================================================
+  // 2. ESTADO EM TEMPO REAL
+  // =========================================================================
+  let blocosLista = [];
+  let registrosLista = [];
+  let abaAtiva = 'consolidado';
+
+  // Escuta cabeçalhos dos blocos
+  onSnapshot(collection(db, "blocos_inventario"), (snapshot) => {
+    const temp = [];
+    snapshot.forEach((docSnap) => {
+      temp.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    temp.sort((a, b) => (b.atualizado_em || b.criado_em || '').localeCompare(a.atualizado_em || a.criado_em || ''));
+    blocosLista = temp;
+    atualizarPainel();
+  }, (err) => {
+    document.getElementById('status-conexao').textContent = 'Erro de conexão com Firestore';
+    console.error(err);
+  });
+
+  // Escuta todos os lançamentos de itens
+  onSnapshot(collection(db, "registros_inventario"), (snapshot) => {
+    const temp = [];
+    snapshot.forEach((docSnap) => {
+      const d = docSnap.data();
+      const qtd = Number(d.quantidade_contada) || 0;
+      const fator = Number(d.fator_conversao) || 1;
+      temp.push({
+        id: docSnap.id,
+        ...d,
+        quantidade_base: qtd * fator
+      });
+    });
+    temp.sort((a, b) => (b.timestamp_registro || '').localeCompare(a.timestamp_registro || ''));
+    registrosLista = temp;
+    atualizarPainel();
+  });
+
+  // =========================================================================
+  // 3. CONSOLIDAÇÃO E KPIs
+  // =========================================================================
+  function gerarConsolidado() {
+    const mapa = new Map();
+
+    registrosLista.forEach((r) => {
+      const cod = (r.codigo_item || '').trim().toUpperCase();
+      const estado = r.estado_conservacao || 'BOM';
+      // Agrupa por Código Interno + Estado de Conservação
+      const chave = `${cod}|${estado}`;
+
+      if (!mapa.has(chave)) {
+        mapa.set(chave, {
+          codigo_item: r.codigo_item,
+          descricao: r.descricao,
+          categoria: r.categoria || 'Outros',
+          estado_conservacao: estado,
+          total_unidades_base: 0,
+          ocorrencias: 0,
+          setores: new Set()
+        });
+      }
+
+      const grupo = mapa.get(chave);
+      grupo.total_unidades_base += r.quantidade_base;
+      grupo.ocorrencias += 1;
+      if (r.unidade_organizacional) grupo.setores.add(r.unidade_organizacional);
+    });
+
+    return Array.from(mapa.values())
+      .map(g => ({
+        ...g,
+        setores_lista: Array.from(g.setores).join('; ')
+      }))
+      .sort((a, b) => a.descricao.localeCompare(b.descricao));
+  }
+
+  function atualizarPainel() {
+    const setoresUnicos = new Set(blocosLista.map(b => b.unidade_organizacional).filter(Boolean));
+    const blocosConcluidos = blocosLista.filter(b => b.status === 'FINALIZADO').length;
+    const skusUnicos = new Set(registrosLista.map(r => (r.codigo_item || '').trim().toUpperCase()));
+    const volumeTotal = registrosLista.reduce((acc, r) => acc + r.quantidade_base, 0);
+    const alertasConservacao = registrosLista.filter(r => r.estado_conservacao && r.estado_conservacao !== 'BOM').length;
+
+    document.getElementById('kpi-blocos').textContent = blocosLista.length;
+    document.getElementById('kpi-blocos-detalhe').textContent = `${blocosConcluidos} concluído(s) • ${setoresUnicos.size} setor(es)`;
+    document.getElementById('kpi-skus').textContent = skusUnicos.size;
+    document.getElementById('kpi-registros').textContent = `${registrosLista.length} lançamento(s) registrados`;
+    document.getElementById('kpi-volume').textContent = volumeTotal.toLocaleString('pt-BR');
+    document.getElementById('kpi-alertas').textContent = alertasConservacao;
+
+    renderizarTabela();
+  }
+
+  // =========================================================================
+  // 4. RENDERIZAÇÃO DAS TABELAS E FILTROS
+  // =========================================================================
+  function renderizarTabela() {
+    const container = document.getElementById('tabela-container');
+    const termo = document.getElementById('filtro-texto').value.toLowerCase().trim();
+    const catFiltro = document.getElementById('filtro-categoria').value;
+    const estadoFiltro = document.getElementById('filtro-estado').value;
+
+    if (abaAtiva === 'consolidado') {
+      let dados = gerarConsolidado().filter(d => {
+        const matchTexto = !termo ||
+          (d.codigo_item || '').toLowerCase().includes(termo) ||
+          (d.descricao || '').toLowerCase().includes(termo) ||
+          (d.setores_lista || '').toLowerCase().includes(termo);
+        const matchCat = !catFiltro || d.categoria === catFiltro;
+        const matchEstado = !estadoFiltro || d.estado_conservacao === estadoFiltro;
+        return matchTexto && matchCat && matchEstado;
+      });
+
+      if (dados.length === 0) {
+        container.innerHTML = `<div class="empty-state">Nenhum item consolidado encontrado para os filtros aplicados.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Código</th>
+              <th>Descrição do Material</th>
+              <th>Categoria</th>
+              <th>Estado</th>
+              <th>Total (Un. Base)</th>
+              <th>Lançamentos</th>
+              <th>Setores Onde Consta</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${dados.map(d => `
+              <tr>
+                <td><strong>${d.codigo_item}</strong></td>
+                <td>${d.descricao}</td>
+                <td>${d.categoria}</td>
+                <td><span class="tag tag-${d.estado_conservacao}">${d.estado_conservacao}</span></td>
+                <td><strong>${d.total_unidades_base.toLocaleString('pt-BR')}</strong></td>
+                <td>${d.ocorrencias}</td>
+                <td>${d.setores_lista || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else if (abaAtiva === 'detalhado') {
+      let dados = registrosLista.filter(d => {
+        const matchTexto = !termo ||
+          (d.codigo_item || '').toLowerCase().includes(termo) ||
+          (d.descricao || '').toLowerCase().includes(termo) ||
+          (d.unidade_organizacional || '').toLowerCase().includes(termo) ||
+          (d.responsavel_coleta || '').toLowerCase().includes(termo);
+        const matchCat = !catFiltro || d.categoria === catFiltro;
+        const matchEstado = !estadoFiltro || d.estado_conservacao === estadoFiltro;
+        return matchTexto && matchCat && matchEstado;
+      });
+
+      if (dados.length === 0) {
+        container.innerHTML = `<div class="empty-state">Nenhum lançamento encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Data/Hora</th>
+              <th>Setor / Unidade</th>
+              <th>Local Específico</th>
+              <th>Código</th>
+              <th>Descrição</th>
+              <th>Qtd Contada</th>
+              <th>Total Base</th>
+              <th>Estado</th>
+              <th>Responsável</th>
+              <th>Observação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${dados.map(d => `
+              <tr>
+                <td style="white-space:nowrap;">${d.timestamp_registro ? d.timestamp_registro.slice(0, 16).replace('T', ' ') : '-'}</td>
+                <td><strong>${d.unidade_organizacional || '-'}</strong></td>
+                <td>${d.localizacao_especifica || '-'}</td>
+                <td>${d.codigo_item}</td>
+                <td>${d.descricao}</td>
+                <td>${d.quantidade_contada} ${d.unidade_medida} (x${d.fator_conversao || 1})</td>
+                <td><strong>${d.quantidade_base.toLocaleString('pt-BR')}</strong></td>
+                <td><span class="tag tag-${d.estado_conservacao}">${d.estado_conservacao}</span></td>
+                <td>${d.responsavel_coleta || '-'}</td>
+                <td>${d.observacao_item || '-'}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    } else if (abaAtiva === 'blocos') {
+      let dados = blocosLista.filter(b => {
+        return !termo ||
+          (b.bloco_id || '').toLowerCase().includes(termo) ||
+          (b.unidade_organizacional || '').toLowerCase().includes(termo) ||
+          (b.responsavel_coleta || '').toLowerCase().includes(termo);
+      });
+
+      if (dados.length === 0) {
+        container.innerHTML = `<div class="empty-state">Nenhum bloco de coleta registrado ainda.</div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Bloco ID</th>
+              <th>Status</th>
+              <th>Unidade / Setor</th>
+              <th>Responsável</th>
+              <th>Itens Contados</th>
+              <th>Início</th>
+              <th>Conclusão</th>
+              <th>Observações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${dados.map(b => {
+              const qtdItens = registrosLista.filter(r => r.bloco_id === b.bloco_id).length;
+              return `
+                <tr>
+                  <td><code>${b.bloco_id}</code></td>
+                  <td><span class="tag tag-${b.status}">${b.status}</span></td>
+                  <td><strong>${b.unidade_organizacional}</strong></td>
+                  <td>${b.responsavel_coleta}</td>
+                  <td><strong>${qtdItens}</strong></td>
+                  <td style="white-space:nowrap;">${b.criado_em ? b.criado_em.slice(0, 16).replace('T', ' ') : '-'}</td>
+                  <td style="white-space:nowrap;">${b.finalizado_em ? b.finalizado_em.slice(0, 16).replace('T', ' ') : '-'}</td>
+                  <td>${b.observacoes_bloco || '-'}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+  }
+
+  // Eventos de Abas e Filtros
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      abaAtiva = btn.dataset.aba;
+      renderizarTabela();
+    });
+  });
+
+  ['filtro-texto', 'filtro-categoria', 'filtro-estado'].forEach(id => {
+    document.getElementById(id).addEventListener('input', renderizarTabela);
+    document.getElementById(id).addEventListener('change', renderizarTabela);
+  });
+
+  // =========================================================================
+  // 5. EXPORTAÇÃO CSV PARA EXCEL (UTF-8 BOM + PONTO-E-VÍRGULA)
+  // =========================================================================
+  document.getElementById('btn
