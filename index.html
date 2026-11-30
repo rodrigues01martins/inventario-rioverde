@@ -383,4 +383,91 @@
       responsavel_coleta: responsavel,
       descricao: descricao,
       categoria: document.getElementById('categoria').value,
-      unidade_medida:
+      unidade_medida: unidade,
+      fator_conversao: fator,
+      quantidade_contada: qtd,
+      estado_conservacao: estado,
+      localizacao_especifica: document.getElementById('localizacao_especifica').value.trim(),
+      observacao_item: document.getElementById('observacao_item').value.trim(),
+      timestamp_registro: getISOLocal()
+    };
+
+    try {
+      await addDoc(collection(db, "registros_inventario"), novoRegistro);
+      if (navigator.vibrate) navigator.vibrate(80);
+      limparTodosOsCampos();
+
+      const feedback = document.getElementById('feedback-sucesso');
+      feedback.style.display = 'block';
+      setTimeout(() => { feedback.style.display = 'none'; }, 4000);
+    } catch (err) {
+      alert('Erro ao salvar: ' + err.message);
+      console.error(err);
+    } finally {
+      btnSalvar.disabled = false;
+      btnSalvar.textContent = 'Salvar lançamento';
+    }
+  }
+
+  function limparTodosOsCampos() {
+    document.getElementById('unidade_organizacional').value = '';
+    document.getElementById('responsavel_coleta').value = '';
+    document.getElementById('descricao').value = '';
+    document.getElementById('categoria').value = 'Material de Expediente';
+    document.getElementById('quantidade_contada').value = '';
+    document.getElementById('unidade_medida').value = 'UN';
+    document.getElementById('fator_conversao').value = '1';
+    document.getElementById('estado_conservacao').value = 'BOM';
+    document.getElementById('localizacao_especifica').value = '';
+    document.getElementById('observacao_item').value = '';
+  }
+
+  function incluirNovoLancamento() {
+    limparTodosOsCampos();
+    document.getElementById('feedback-sucesso').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      document.getElementById('unidade_organizacional').focus();
+    }, 350);
+  }
+
+  function renderizarLista() {
+    const container = document.getElementById('lista-itens');
+    const recentes = todosRegistros.slice(0, 20);
+
+    document.getElementById('contador-itens').textContent = todosRegistros.length;
+
+    if (recentes.length === 0) {
+      container.innerHTML = `<p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">Nenhum lançamento registrado ainda.</p>`;
+      return;
+    }
+
+    container.innerHTML = recentes.map((item) => {
+      const fator = Number(item.fator_conversao) || 1;
+      const detalheEmbalagem = fator > 1 ? ` (${fator} por ${item.unidade_medida} = ${item.quantidade_contada * fator} un.)` : '';
+      return `
+        <div class="item-card status-${item.estado_conservacao}">
+          <div class="item-top">
+            <div>
+              <div class="item-title">${item.descricao}</div>
+              <div class="item-meta">
+                <span class="tag tag-${item.estado_conservacao}">${item.estado_conservacao}</span>
+                <strong>Setor:</strong> ${item.unidade_organizacional} | <strong>Resp.:</strong> ${item.responsavel_coleta}
+                ${item.localizacao_especifica ? `<br/><strong>Local:</strong> ${item.localizacao_especifica}` : ''}
+                ${item.observacao_item ? `<br/><em>Obs: ${item.observacao_item}</em>` : ''}
+              </div>
+            </div>
+            <div class="item-qty">${item.quantidade_contada} ${item.unidade_medida}</div>
+          </div>
+          ${detalheEmbalagem ? `<div style="font-size:0.74rem; color:var(--primary); font-weight:600; margin-top:4px;">Total calculado: ${item.quantidade_contada * fator} unidades base${detalheEmbalagem}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.getElementById('btn-salvar-item').addEventListener('click', salvarLancamento);
+  document.getElementById('btn-limpar-tudo').addEventListener('click', limparTodosOsCampos);
+  document.getElementById('btn-novo-lancamento').addEventListener('click', incluirNovoLancamento);
+</script>
+</body>
+</html>
