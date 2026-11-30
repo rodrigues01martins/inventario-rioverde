@@ -315,9 +315,6 @@
     onSnapshot
   } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-  // =========================================================================
-  // 1. CONFIGURAÇÃO DO FIREBASE (PROJETO: inventario-rioverde)
-  // =========================================================================
   const firebaseConfig = {
     apiKey: "AIzaSyAHrSr_LuVGSmgiRyQ33A2ahR90irZigwU",
     authDomain: "inventario-rioverde.firebaseapp.com",
@@ -336,9 +333,6 @@
     return (new Date(Date.now() - tzOffset)).toISOString().slice(0, 19) + '-03:00';
   }
 
-  // =========================================================================
-  // 2. ESCUTA EM TEMPO REAL DOS LANÇAMENTOS NO FIRESTORE
-  // =========================================================================
   let todosRegistros = [];
 
   onSnapshot(collection(db, "registros_inventario"), (snapshot) => {
@@ -349,11 +343,10 @@
     lista.sort((a, b) => (b.timestamp_registro || '').localeCompare(a.timestamp_registro || ''));
     todosRegistros = lista;
     renderizarLista();
+  }, (err) => {
+    document.getElementById('lista-itens').innerHTML = `<p style="color: var(--danger); font-size: 0.85rem; text-align: center; margin: 16px 0;">Erro ao conectar ao banco: ${err.message}</p>`;
   });
 
-  // =========================================================================
-  // 3. SALVAMENTO DIRETO NA NUVEM
-  // =========================================================================
   async function salvarLancamento() {
     const unidadeOrg = document.getElementById('unidade_organizacional').value.trim();
     const responsavel = document.getElementById('responsavel_coleta').value.trim();
@@ -390,24 +383,4 @@
       responsavel_coleta: responsavel,
       descricao: descricao,
       categoria: document.getElementById('categoria').value,
-      unidade_medida: unidade,
-      fator_conversao: fator,
-      quantidade_contada: qtd,
-      estado_conservacao: estado,
-      localizacao_especifica: document.getElementById('localizacao_especifica').value.trim(),
-      observacao_item: document.getElementById('observacao_item').value.trim(),
-      timestamp_registro: getISOLocal()
-    };
-
-    try {
-      await addDoc(collection(db, "registros_inventario"), novoRegistro);
-      if (navigator.vibrate) navigator.vibrate(80);
-      limparTodosOsCampos();
-
-      const feedback = document.getElementById('feedback-sucesso');
-      feedback.style.display = 'block';
-      setTimeout(() => { feedback.style.display = 'none'; }, 4000);
-    } catch (err) {
-      alert
-</body>
-</html>
+      unidade_medida:
