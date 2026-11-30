@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#143628" />
   <title>Coletor de Inventário — Rio Verde</title>
-  <link rel="manifest" href="manifest.json" />
   <style>
     :root {
       --primary: #143628;
@@ -22,7 +21,8 @@
     }
 
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 32px; }
 
     header {
       background: var(--primary);
@@ -50,54 +50,23 @@
       border: 1px solid rgba(255, 255, 255, 0.3);
       color: #fff;
       text-decoration: none;
-      font-size: 0.75rem;
+      font-size: 0.78rem;
       font-weight: 700;
-      padding: 5px 10px;
+      padding: 6px 12px;
       border-radius: 6px;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
     }
     .btn-header-admin:active { opacity: 0.85; }
 
-    /* Semáforo de Sincronização */
-    .sync-badge {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 14px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      white-space: nowrap;
-    }
-    .sync-online { background: #DCFCE7; color: #166534; }
-    .sync-pending { background: #FEF3C7; color: #92400E; }
-    .sync-offline { background: #FEE2E2; color: #991B1B; }
-
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .sync-online .dot { background: var(--success); }
-    .sync-pending .dot { background: var(--warning); }
-    .sync-offline .dot { background: var(--danger); }
-
-    .banner-offline-warn {
-      display: none;
-      background: #FEF3C7;
-      color: #92400E;
-      font-size: 0.78rem;
-      padding: 8px 14px;
-      text-align: center;
-      border-bottom: 1px solid #F59E0B;
-      font-weight: 600;
-    }
-
-    .container { max-width: 680px; margin: 0 auto; padding: 12px; }
+    .container { max-width: 680px; margin: 0 auto; padding: 14px 12px; }
 
     .card {
       background: var(--card);
       border-radius: 10px;
-      padding: 15px;
+      padding: 16px;
       margin-bottom: 14px;
       border: 1px solid var(--border);
       box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -121,6 +90,7 @@
 
     .form-group { margin-bottom: 10px; }
     label { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; color: var(--text); }
+    .field-hint { display: block; font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
     input, select {
       width: 100%;
       padding: 10px;
@@ -139,8 +109,8 @@
     button {
       border: none;
       border-radius: 6px;
-      padding: 11px 14px;
-      font-size: 0.9rem;
+      padding: 12px 14px;
+      font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -150,10 +120,25 @@
       transition: opacity 0.15s;
     }
     button:active { opacity: 0.85; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; width: 100%; }
-    .btn-accent { background: var(--accent); color: #143628; }
+    .btn-accent { background: var(--accent); color: #143628; width: 100%; }
     .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
     .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+
+    /* Feedback pós-salvamento */
+    .feedback-sucesso {
+      display: none;
+      background: #DCFCE7;
+      border: 1px solid #86EFAC;
+      color: #166534;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 12px;
+      text-align: center;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
 
     /* Cards de Itens */
     .item-card {
@@ -194,89 +179,48 @@
     .tag-AVARIADO { background: #FEF3C7; color: #92400E; }
     .tag-VENCIDO { background: #FEE2E2; color: #991B1B; }
     .tag-INSERVIVEL { background: #E2E8F0; color: #334155; }
-
-    .cloud-status {
-      font-size: 0.7rem;
-      font-weight: 600;
-      margin-top: 6px;
-      display: inline-block;
-    }
-    .cloud-ok { color: var(--success); }
-    .cloud-wait { color: var(--warning); }
-
-    .bottom-bar {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: #fff;
-      border-top: 1px solid var(--border);
-      padding: 10px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      z-index: 100;
-      box-shadow: 0 -2px 8px rgba(0,0,0,0.06);
-    }
-    .bottom-stats { font-size: 0.78rem; line-height: 1.25; }
-    .bottom-stats strong { display: block; font-size: 0.92rem; color: var(--primary); }
   </style>
 </head>
 <body>
 
-<header>
-  <h1>Inventário</h1>
+<header id="topo">
+  <h1>Inventário — Coleta</h1>
   <div class="header-actions">
     <a href="admin.html" class="btn-header-admin">📊 Painel Admin</a>
-    <span class="sync-badge sync-online" id="sync-badge">
-      <span class="dot"></span>
-      <span id="sync-text">Conectado</span>
-    </span>
   </div>
 </header>
 
-<div class="banner-offline-warn" id="offline-banner">
-  ⚠️ Modo Off-line ativo: os dados estão salvos no aparelho e subirão automaticamente quando houver internet. Não limpe o histórico do navegador.
-</div>
-
 <div class="container">
 
-  <!-- 1. IDENTIFICAÇÃO DO BLOCO -->
+  <!-- 1. IDENTIFICAÇÃO DO LOCAL E RESPONSÁVEL -->
   <div class="card">
     <div class="card-header">
-      <h2>1. Bloco de Coleta</h2>
-      <span style="font-size: 0.72rem; font-weight: 700; color: var(--muted);" id="display-bloco-id"></span>
+      <h2>1. Local e Responsável</h2>
     </div>
 
     <div class="grid-2">
-      <div class="form-group">
+      <div class="form-group" style="margin-bottom:0;">
         <label for="unidade_organizacional">Unidade / Setor / Sala *</label>
         <input type="text" id="unidade_organizacional" placeholder="Ex: Almoxarifado Central - Setor B" />
       </div>
-      <div class="form-group">
+      <div class="form-group" style="margin-bottom:0;">
         <label for="responsavel_coleta">Responsável pela Coleta *</label>
         <input type="text" id="responsavel_coleta" placeholder="Nome completo" />
       </div>
     </div>
-
-    <div class="form-group" style="margin-bottom:0;">
-      <label for="observacoes_bloco">Observações do Bloco</label>
-      <input type="text" id="observacoes_bloco" placeholder="Ex: Prateleira 04 em manutenção..." />
-    </div>
   </div>
 
   <!-- 2. FORMULÁRIO DE REGISTRO -->
-  <div class="card">
+  <div class="card" id="card-formulario">
     <div class="card-header">
-      <h2>2. Registrar Material</h2>
-      <button type="button" class="btn-outline btn-sm" id="btn-limpar-form">Limpar</button>
+      <h2>2. Lançamento de Material</h2>
+      <button type="button" class="btn-outline btn-sm" id="btn-limpar-form">Limpar Campos</button>
     </div>
 
     <div class="grid-2">
       <div class="form-group">
-        <label for="codigo_item">Código Interno / Patrimônio *</label>
-        <input type="text" id="codigo_item" placeholder="Ex: MAT-00458" />
+        <label for="descricao">Descrição do Material *</label>
+        <input type="text" id="descricao" placeholder="Ex: Papel A4 75g/m² Resma 500fls" />
       </div>
       <div class="form-group">
         <label for="categoria">Categoria</label>
@@ -289,11 +233,6 @@
           <option value="Outros">Outros</option>
         </select>
       </div>
-    </div>
-
-    <div class="form-group">
-      <label for="descricao">Descrição do Material *</label>
-      <input type="text" id="descricao" placeholder="Ex: Papel A4 75g/m² Resma 500fls" />
     </div>
 
     <div class="grid-3">
@@ -315,8 +254,9 @@
         </select>
       </div>
       <div class="form-group">
-        <label for="fator_conversao">Fator p/ Un. Base</label>
+        <label for="fator_conversao">Qtd. por Embalagem</label>
         <input type="number" id="fator_conversao" value="1" min="1" step="any" />
+        <span class="field-hint">Mantém 1 se contou avulso</span>
       </div>
     </div>
 
@@ -341,45 +281,37 @@
       <input type="text" id="observacao_item" placeholder="Detalhes de avaria, divergência, etc." />
     </div>
 
-    <button type="button" class="btn-primary" id="btn-salvar-item">+ Registrar Item no Inventário</button>
+    <button type="button" class="btn-primary" id="btn-salvar-item">Salvar lançamento</button>
+
+    <div class="feedback-sucesso" id="feedback-sucesso">
+      ✅ Lançamento salvo na nuvem com sucesso!
+    </div>
+
+    <div style="margin-top: 10px;">
+      <button type="button" class="btn-accent" id="btn-novo-lancamento">+ Incluir Novo Lançamento</button>
+    </div>
   </div>
 
-  <!-- 3. ITENS DO BLOCO ATUAL -->
+  <!-- 3. ÚLTIMOS LANÇAMENTOS DO SETOR -->
   <div class="card">
     <div class="card-header">
-      <h2>3. Itens deste Bloco (<span id="contador-itens">0</span>)</h2>
-      <button type="button" class="btn-outline btn-sm" id="btn-novo-bloco">Iniciar Novo Bloco</button>
+      <h2>3. Últimos Lançamentos (<span id="contador-itens">0</span>)</h2>
     </div>
     <div id="lista-itens">
       <p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">
-        Nenhum item registrado neste bloco ainda.
+        Carregando lançamentos...
       </p>
     </div>
   </div>
 
 </div>
 
-<!-- BARRA INFERIOR -->
-<div class="bottom-bar">
-  <div class="bottom-stats">
-    <strong id="resumo-total">0 registros</strong>
-    <span id="resumo-pendentes">0 aguardando nuvem</span>
-  </div>
-  <button type="button" class="btn-accent" id="btn-finalizar-bloco">✅ Concluir Bloco</button>
-</div>
-
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
   import {
-    initializeFirestore,
-    persistentLocalCache,
-    persistentMultipleTabManager,
+    getFirestore,
     collection,
-    doc,
-    setDoc,
     addDoc,
-    query,
-    where,
     onSnapshot
   } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
@@ -397,27 +329,22 @@
   };
 
   const app = initializeApp(firebaseConfig);
-
-  // Ativa cache persistente local (IndexedDB) para operar 100% off-line
-  const db = initializeFirestore(app, {
-    localCache: persistentLocalCache({
-      tabManager: persistentMultipleTabManager()
-    })
-  });
+  const db = getFirestore(app);
 
   // =========================================================================
-  // 2. ESTADO LOCAL DO BLOCO ATIVO E MONITORAMENTO DE REDE
+  // 2. MEMÓRIA RÁPIDA DE SETOR E RESPONSÁVEL NA SESSÃO
   // =========================================================================
-  const META_STORAGE_KEY = 'inventario_meta_bloco_ativo';
-  let unsubscribeSnapshot = null;
-  let itensDoBlocoAtual = [];
-  let pendentesDeNuvem = 0;
+  const PERFIL_KEY = 'inventario_perfil_operador';
+  const perfilSalvo = JSON.parse(localStorage.getItem(PERFIL_KEY)) || {
+    unidade_organizacional: "",
+    responsavel_coleta: ""
+  };
 
-  function gerarBlocoId() {
-    const agora = new Date();
-    const dataStr = agora.toISOString().slice(0, 10).replace(/-/g, '');
-    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `BLK-${dataStr}-${rand}`;
+  function salvarPerfilLocal() {
+    localStorage.setItem(PERFIL_KEY, JSON.stringify({
+      unidade_organizacional: document.getElementById('unidade_organizacional').value,
+      responsavel_coleta: document.getElementById('responsavel_coleta').value
+    }));
   }
 
   function getISOLocal() {
@@ -425,118 +352,33 @@
     return (new Date(Date.now() - tzOffset)).toISOString().slice(0, 19) + '-03:00';
   }
 
-  let metaBloco = JSON.parse(localStorage.getItem(META_STORAGE_KEY)) || {
-    bloco_id: gerarBlocoId(),
-    unidade_organizacional: "",
-    responsavel_coleta: "",
-    observacoes_bloco: "",
-    status: "ABERTO",
-    criado_em: getISOLocal()
-  };
-
-  function salvarMetaLocal() {
-    localStorage.setItem(META_STORAGE_KEY, JSON.stringify(metaBloco));
-  }
-
-  function atualizarSemaforoRede() {
-    const badge = document.getElementById('sync-badge');
-    const text = document.getElementById('sync-text');
-    const banner = document.getElementById('offline-banner');
-
-    if (!navigator.onLine) {
-      badge.className = 'sync-badge sync-offline';
-      text.textContent = pendentesDeNuvem > 0 ? `Off-line (${pendentesDeNuvem} na fila)` : 'Off-line';
-      banner.style.display = 'block';
-    } else if (pendentesDeNuvem > 0) {
-      badge.className = 'sync-badge sync-pending';
-      text.textContent = `Enviando (${pendentesDeNuvem})...`;
-      banner.style.display = 'none';
-    } else {
-      badge.className = 'sync-badge sync-online';
-      text.textContent = 'Sincronizado';
-      banner.style.display = 'none';
-    }
-
-    document.getElementById('resumo-pendentes').textContent =
-      pendentesDeNuvem === 0 ? 'Tudo sincronizado na nuvem' : `${pendentesDeNuvem} registro(s) aguardando sinal`;
-  }
-
-  window.addEventListener('online', atualizarSemaforoRede);
-  window.addEventListener('offline', atualizarSemaforoRede);
-
   // =========================================================================
-  // 3. ESCUTA EM TEMPO REAL DO BLOCO ATUAL NO FIRESTORE (CACHE + NUVEM)
+  // 3. ESCUTA EM TEMPO REAL DOS LANÇAMENTOS NO FIRESTORE
   // =========================================================================
-  function escutarItensDoBloco(blocoId) {
-    if (unsubscribeSnapshot) unsubscribeSnapshot();
+  let todosRegistros = [];
 
-    const q = query(
-      collection(db, "registros_inventario"),
-      where("bloco_id", "==", blocoId)
-    );
-
-    unsubscribeSnapshot = onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
-      const lista = [];
-      let pendentes = 0;
-
-      snapshot.forEach((docSnap) => {
-        const isPending = docSnap.metadata.hasPendingWrites;
-        if (isPending) pendentes++;
-        lista.push({
-          id: docSnap.id,
-          ...docSnap.data(),
-          _pendente: isPending
-        });
-      });
-
-      lista.sort((a, b) => (b.timestamp_registro || '').localeCompare(a.timestamp_registro || ''));
-
-      itensDoBlocoAtual = lista;
-      pendentesDeNuvem = pendentes;
-      renderizarLista();
-      atualizarSemaforoRede();
+  onSnapshot(collection(db, "registros_inventario"), (snapshot) => {
+    const lista = [];
+    snapshot.forEach((docSnap) => {
+      lista.push({ id: docSnap.id, ...docSnap.data() });
     });
-  }
+    lista.sort((a, b) => (b.timestamp_registro || '').localeCompare(a.timestamp_registro || ''));
+    todosRegistros = lista;
+    renderizarLista();
+  });
 
   // =========================================================================
-  // 4. GRAVAÇÃO DE CABEÇALHO E ITENS (FUNCIONA OFF-LINE INSTANTANEAMENTE)
+  // 4. SALVAMENTO DIRETO NA NUVEM
   // =========================================================================
-  function sincronizarCabecalhoBloco(status = "ABERTO") {
-    if (!metaBloco.unidade_organizacional.trim() || !metaBloco.responsavel_coleta.trim()) return;
-
-    const payloadBloco = {
-      bloco_id: metaBloco.bloco_id,
-      versao_schema: "1.1",
-      unidade_organizacional: metaBloco.unidade_organizacional.trim(),
-      responsavel_coleta: metaBloco.responsavel_coleta.trim(),
-      observacoes_bloco: metaBloco.observacoes_bloco.trim(),
-      status: status,
-      criado_em: metaBloco.criado_em,
-      atualizado_em: getISOLocal()
-    };
-
-    if (status === "FINALIZADO") {
-      payloadBloco.finalizado_em = getISOLocal();
-    }
-
-    setDoc(doc(db, "blocos_inventario", metaBloco.bloco_id), payloadBloco, { merge: true })
-      .catch(err => console.error("Erro ao enfileirar bloco:", err));
-  }
-
-  function registrarItem() {
-    if (!metaBloco.unidade_organizacional.trim() || !metaBloco.responsavel_coleta.trim()) {
-      alert('Preencha a Unidade/Setor e o Responsável pela Coleta no topo antes de registrar itens.');
-      document.getElementById('unidade_organizacional').focus();
-      return;
-    }
-
-    const codigoItem = document.getElementById('codigo_item').value.trim();
+  async function salvarLancamento() {
+    const unidadeOrg = document.getElementById('unidade_organizacional').value.trim();
+    const responsavel = document.getElementById('responsavel_coleta').value.trim();
     const descricao = document.getElementById('descricao').value.trim();
     const qtd = parseFloat(document.getElementById('quantidade_contada').value);
 
-    if (!codigoItem) {
-      alert('Informe o Código Interno / Patrimônio.');
-      document.getElementById('codigo_item').focus();
+    if (!unidadeOrg || !responsavel) {
+      alert('Preencha a Unidade/Setor e o Responsável pela Coleta no topo antes de salvar.');
+      document.getElementById('unidade_organizacional').focus();
       return;
     }
     if (!descricao) {
@@ -550,17 +392,18 @@
       return;
     }
 
-    const estado = document.getElementById('estado_conservacao').value;
+    const btnSalvar = document.getElementById('btn-salvar-item');
+    btnSalvar.disabled = true;
+    btnSalvar.textContent = 'Salvando...';
+
     const unidade = document.getElementById('unidade_medida').value;
     const fator = parseFloat(document.getElementById('fator_conversao').value) || 1;
-
-    sincronizarCabecalhoBloco("ABERTO");
+    const estado = document.getElementById('estado_conservacao').value;
 
     const novoRegistro = {
-      bloco_id: metaBloco.bloco_id,
-      unidade_organizacional: metaBloco.unidade_organizacional.trim(),
-      responsavel_coleta: metaBloco.responsavel_coleta.trim(),
-      codigo_item: codigoItem,
+      versao_schema: "2.0",
+      unidade_organizacional: unidadeOrg,
+      responsavel_coleta: responsavel,
       descricao: descricao,
       categoria: document.getElementById('categoria').value,
       unidade_medida: unidade,
@@ -572,114 +415,98 @@
       timestamp_registro: getISOLocal()
     };
 
-    addDoc(collection(db, "registros_inventario"), novoRegistro)
-      .catch(err => console.error("Erro ao gravar registro:", err));
+    try {
+      await addDoc(collection(db, "registros_inventario"), novoRegistro);
+      if (navigator.vibrate) navigator.vibrate(80);
+      limparFormularioItem(true);
 
-    if (navigator.vibrate) navigator.vibrate(80);
-    limparFormularioItem(true);
+      const feedback = document.getElementById('feedback-sucesso');
+      feedback.style.display = 'block';
+      setTimeout(() => { feedback.style.display = 'none'; }, 4000);
+    } catch (err) {
+      alert('Erro ao salvar na nuvem. Verifique sua conexão e tente novamente.');
+      console.error(err);
+    } finally {
+      btnSalvar.disabled = false;
+      btnSalvar.textContent = 'Salvar lançamento';
+    }
   }
 
   // =========================================================================
-  // 5. INTERFACE E CONTROLE DE BLOCOS
+  // 5. LIMPEZA DE FORMULÁRIO E NAVEGAÇÃO PARA NOVO LANÇAMENTO
   // =========================================================================
-  function inicializarTela() {
-    document.getElementById('display-bloco-id').textContent = metaBloco.bloco_id;
-    document.getElementById('unidade_organizacional').value = metaBloco.unidade_organizacional || '';
-    document.getElementById('responsavel_coleta').value = metaBloco.responsavel_coleta || '';
-    document.getElementById('observacoes_bloco').value = metaBloco.observacoes_bloco || '';
-
-    ['unidade_organizacional', 'responsavel_coleta', 'observacoes_bloco'].forEach(id => {
-      document.getElementById(id).addEventListener('input', (e) => {
-        metaBloco[id] = e.target.value;
-        salvarMetaLocal();
-      });
-    });
-
-    document.getElementById('btn-salvar-item').addEventListener('click', registrarItem);
-    document.getElementById('btn-limpar-form').addEventListener('click', () => limparFormularioItem(false));
-
-    document.getElementById('btn-finalizar-bloco').addEventListener('click', () => {
-      if (itensDoBlocoAtual.length === 0) {
-        alert('Registre pelo menos 1 item antes de concluir o bloco.');
-        return;
-      }
-      sincronizarCabecalhoBloco("FINALIZADO");
-      alert(`Bloco ${metaBloco.bloco_id} marcado como CONCLUÍDO!\n\n${pendentesDeNuvem > 0 ? 'Os dados estão salvos no aparelho e subirão automaticamente assim que houver conexão.' : 'Todos os itens já estão sincronizados na nuvem.'}`);
-    });
-
-    document.getElementById('btn-novo-bloco').addEventListener('click', () => {
-      if (confirm('Deseja iniciar um NOVO bloco de coleta (para outro setor/sala)?\n\nOs itens já registrados permanecem salvos na fila de sincronização.')) {
-        metaBloco = {
-          bloco_id: gerarBlocoId(),
-          unidade_organizacional: "",
-          responsavel_coleta: metaBloco.responsavel_coleta,
-          observacoes_bloco: "",
-          status: "ABERTO",
-          criado_em: getISOLocal()
-        };
-        salvarMetaLocal();
-        document.getElementById('display-bloco-id').textContent = metaBloco.bloco_id;
-        document.getElementById('unidade_organizacional').value = '';
-        document.getElementById('observacoes_bloco').value = '';
-        limparFormularioItem(false);
-        escutarItensDoBloco(metaBloco.bloco_id);
-      }
-    });
-
-    escutarItensDoBloco(metaBloco.bloco_id);
-    atualizarSemaforoRede();
-  }
-
   function limparFormularioItem(manterLocalizacao = false) {
     const locAtual = document.getElementById('localizacao_especifica').value;
-    document.getElementById('codigo_item').value = '';
     document.getElementById('descricao').value = '';
     document.getElementById('quantidade_contada').value = '';
+    document.getElementById('unidade_medida').value = 'UN';
     document.getElementById('fator_conversao').value = '1';
     document.getElementById('estado_conservacao').value = 'BOM';
     document.getElementById('observacao_item').value = '';
     document.getElementById('localizacao_especifica').value = manterLocalizacao ? locAtual : '';
   }
 
+  function incluirNovoLancamento() {
+    limparFormularioItem(false);
+    document.getElementById('feedback-sucesso').style.display = 'none';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      document.getElementById('descricao').focus();
+    }, 350);
+  }
+
   function renderizarLista() {
     const container = document.getElementById('lista-itens');
-    document.getElementById('contador-itens').textContent = itensDoBlocoAtual.length;
-    document.getElementById('resumo-total').textContent = `${itensDoBlocoAtual.length} registro(s)`;
+    const setorAtual = document.getElementById('unidade_organizacional').value.trim().toLowerCase();
 
-    if (itensDoBlocoAtual.length === 0) {
-      container.innerHTML = `<p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">Nenhum item registrado neste bloco ainda.</p>`;
+    // Filtra pelo setor digitado (se houver) ou exibe os últimos 20 gerais
+    const filtrados = setorAtual
+      ? todosRegistros.filter(r => (r.unidade_organizacional || '').toLowerCase() === setorAtual)
+      : todosRegistros.slice(0, 20);
+
+    document.getElementById('contador-itens').textContent = filtrados.length;
+
+    if (filtrados.length === 0) {
+      container.innerHTML = `<p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">Nenhum lançamento registrado para este setor ainda.</p>`;
       return;
     }
 
-    container.innerHTML = itensDoBlocoAtual.map((item) => `
-      <div class="item-card status-${item.estado_conservacao}">
-        <div class="item-top">
-          <div>
-            <div class="item-title">${item.descricao}</div>
-            <div class="item-meta">
-              <span class="tag tag-${item.estado_conservacao}">${item.estado_conservacao}</span>
-              <strong>Cód:</strong> ${item.codigo_item} | <strong>Cat:</strong> ${item.categoria}
-              ${item.localizacao_especifica ? `<br/><strong>Local:</strong> ${item.localizacao_especifica}` : ''}
-              ${item.observacao_item ? `<br/><em>Obs: ${item.observacao_item}</em>` : ''}
+    container.innerHTML = filtrados.map((item) => {
+      const fator = Number(item.fator_conversao) || 1;
+      const detalheEmbalagem = fator > 1 ? ` (${fator} por ${item.unidade_medida} = ${item.quantidade_contada * fator} un.)` : '';
+      return `
+        <div class="item-card status-${item.estado_conservacao}">
+          <div class="item-top">
+            <div>
+              <div class="item-title">${item.descricao}</div>
+              <div class="item-meta">
+                <span class="tag tag-${item.estado_conservacao}">${item.estado_conservacao}</span>
+                <strong>Cat:</strong> ${item.categoria} | <strong>Setor:</strong> ${item.unidade_organizacional}
+                ${item.localizacao_especifica ? `<br/><strong>Local:</strong> ${item.localizacao_especifica}` : ''}
+                ${item.observacao_item ? `<br/><em>Obs: ${item.observacao_item}</em>` : ''}
+              </div>
             </div>
-            <span class="cloud-status ${item._pendente ? 'cloud-wait' : 'cloud-ok'}">
-              ${item._pendente ? '⏳ Salvo no aparelho (aguardando sinal)' : '☁️ Sincronizado no Firestore'}
-            </span>
+            <div class="item-qty">${item.quantidade_contada} ${item.unidade_medida}</div>
           </div>
-          <div class="item-qty">${item.quantidade_contada} ${item.unidade_medida}</div>
+          ${detalheEmbalagem ? `<div style="font-size:0.74rem; color:var(--primary); font-weight:600; margin-top:4px;">Total calculado: ${item.quantidade_contada * fator} unidades base${detalheEmbalagem}</div>` : ''}
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
-  // Registro do Service Worker para abrir o app sem internet
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW:', err));
-    });
-  }
+  // Inicialização
+  document.getElementById('unidade_organizacional').value = perfilSalvo.unidade_organizacional || '';
+  document.getElementById('responsavel_coleta').value = perfilSalvo.responsavel_coleta || '';
 
-  inicializarTela();
+  document.getElementById('unidade_organizacional').addEventListener('input', () => {
+    salvarPerfilLocal();
+    renderizarLista();
+  });
+  document.getElementById('responsavel_coleta').addEventListener('input', salvarPerfilLocal);
+
+  document.getElementById('btn-salvar-item').addEventListener('click', salvarLancamento);
+  document.getElementById('btn-limpar-form').addEventListener('click', () => limparFormularioItem(false));
+  document.getElementById('btn-novo-lancamento').addEventListener('click', incluirNovoLancamento);
 </script>
 </body>
 </html>
