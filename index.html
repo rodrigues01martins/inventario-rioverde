@@ -196,6 +196,7 @@
   <div class="card">
     <div class="card-header">
       <h2>1. Local e Responsável</h2>
+      <button type="button" class="btn-outline btn-sm" id="btn-limpar-tudo">Limpar Tudo</button>
     </div>
 
     <div class="grid-2">
@@ -214,7 +215,6 @@
   <div class="card" id="card-formulario">
     <div class="card-header">
       <h2>2. Lançamento de Material</h2>
-      <button type="button" class="btn-outline btn-sm" id="btn-limpar-form">Limpar Campos</button>
     </div>
 
     <div class="grid-2">
@@ -292,7 +292,7 @@
     </div>
   </div>
 
-  <!-- 3. ÚLTIMOS LANÇAMENTOS DO SETOR -->
+  <!-- 3. ÚLTIMOS LANÇAMENTOS -->
   <div class="card">
     <div class="card-header">
       <h2>3. Últimos Lançamentos (<span id="contador-itens">0</span>)</h2>
@@ -331,29 +331,13 @@
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
 
-  // =========================================================================
-  // 2. MEMÓRIA RÁPIDA DE SETOR E RESPONSÁVEL NA SESSÃO
-  // =========================================================================
-  const PERFIL_KEY = 'inventario_perfil_operador';
-  const perfilSalvo = JSON.parse(localStorage.getItem(PERFIL_KEY)) || {
-    unidade_organizacional: "",
-    responsavel_coleta: ""
-  };
-
-  function salvarPerfilLocal() {
-    localStorage.setItem(PERFIL_KEY, JSON.stringify({
-      unidade_organizacional: document.getElementById('unidade_organizacional').value,
-      responsavel_coleta: document.getElementById('responsavel_coleta').value
-    }));
-  }
-
   function getISOLocal() {
     const tzOffset = (new Date()).getTimezoneOffset() * 60000;
     return (new Date(Date.now() - tzOffset)).toISOString().slice(0, 19) + '-03:00';
   }
 
   // =========================================================================
-  // 3. ESCUTA EM TEMPO REAL DOS LANÇAMENTOS NO FIRESTORE
+  // 2. ESCUTA EM TEMPO REAL DOS LANÇAMENTOS NO FIRESTORE
   // =========================================================================
   let todosRegistros = [];
 
@@ -368,7 +352,7 @@
   });
 
   // =========================================================================
-  // 4. SALVAMENTO DIRETO NA NUVEM
+  // 3. SALVAMENTO DIRETO NA NUVEM
   // =========================================================================
   async function salvarLancamento() {
     const unidadeOrg = document.getElementById('unidade_organizacional').value.trim();
@@ -418,95 +402,12 @@
     try {
       await addDoc(collection(db, "registros_inventario"), novoRegistro);
       if (navigator.vibrate) navigator.vibrate(80);
-      limparFormularioItem(true);
+      limparTodosOsCampos();
 
       const feedback = document.getElementById('feedback-sucesso');
       feedback.style.display = 'block';
       setTimeout(() => { feedback.style.display = 'none'; }, 4000);
     } catch (err) {
-      alert('Erro ao salvar na nuvem. Verifique sua conexão e tente novamente.');
-      console.error(err);
-    } finally {
-      btnSalvar.disabled = false;
-      btnSalvar.textContent = 'Salvar lançamento';
-    }
-  }
-
-  // =========================================================================
-  // 5. LIMPEZA DE FORMULÁRIO E NAVEGAÇÃO PARA NOVO LANÇAMENTO
-  // =========================================================================
-  function limparFormularioItem(manterLocalizacao = false) {
-    const locAtual = document.getElementById('localizacao_especifica').value;
-    document.getElementById('descricao').value = '';
-    document.getElementById('quantidade_contada').value = '';
-    document.getElementById('unidade_medida').value = 'UN';
-    document.getElementById('fator_conversao').value = '1';
-    document.getElementById('estado_conservacao').value = 'BOM';
-    document.getElementById('observacao_item').value = '';
-    document.getElementById('localizacao_especifica').value = manterLocalizacao ? locAtual : '';
-  }
-
-  function incluirNovoLancamento() {
-    limparFormularioItem(false);
-    document.getElementById('feedback-sucesso').style.display = 'none';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    setTimeout(() => {
-      document.getElementById('descricao').focus();
-    }, 350);
-  }
-
-  function renderizarLista() {
-    const container = document.getElementById('lista-itens');
-    const setorAtual = document.getElementById('unidade_organizacional').value.trim().toLowerCase();
-
-    // Filtra pelo setor digitado (se houver) ou exibe os últimos 20 gerais
-    const filtrados = setorAtual
-      ? todosRegistros.filter(r => (r.unidade_organizacional || '').toLowerCase() === setorAtual)
-      : todosRegistros.slice(0, 20);
-
-    document.getElementById('contador-itens').textContent = filtrados.length;
-
-    if (filtrados.length === 0) {
-      container.innerHTML = `<p style="color: var(--muted); font-size: 0.85rem; text-align: center; margin: 16px 0;">Nenhum lançamento registrado para este setor ainda.</p>`;
-      return;
-    }
-
-    container.innerHTML = filtrados.map((item) => {
-      const fator = Number(item.fator_conversao) || 1;
-      const detalheEmbalagem = fator > 1 ? ` (${fator} por ${item.unidade_medida} = ${item.quantidade_contada * fator} un.)` : '';
-      return `
-        <div class="item-card status-${item.estado_conservacao}">
-          <div class="item-top">
-            <div>
-              <div class="item-title">${item.descricao}</div>
-              <div class="item-meta">
-                <span class="tag tag-${item.estado_conservacao}">${item.estado_conservacao}</span>
-                <strong>Cat:</strong> ${item.categoria} | <strong>Setor:</strong> ${item.unidade_organizacional}
-                ${item.localizacao_especifica ? `<br/><strong>Local:</strong> ${item.localizacao_especifica}` : ''}
-                ${item.observacao_item ? `<br/><em>Obs: ${item.observacao_item}</em>` : ''}
-              </div>
-            </div>
-            <div class="item-qty">${item.quantidade_contada} ${item.unidade_medida}</div>
-          </div>
-          ${detalheEmbalagem ? `<div style="font-size:0.74rem; color:var(--primary); font-weight:600; margin-top:4px;">Total calculado: ${item.quantidade_contada * fator} unidades base${detalheEmbalagem}</div>` : ''}
-        </div>
-      `;
-    }).join('');
-  }
-
-  // Inicialização
-  document.getElementById('unidade_organizacional').value = perfilSalvo.unidade_organizacional || '';
-  document.getElementById('responsavel_coleta').value = perfilSalvo.responsavel_coleta || '';
-
-  document.getElementById('unidade_organizacional').addEventListener('input', () => {
-    salvarPerfilLocal();
-    renderizarLista();
-  });
-  document.getElementById('responsavel_coleta').addEventListener('input', salvarPerfilLocal);
-
-  document.getElementById('btn-salvar-item').addEventListener('click', salvarLancamento);
-  document.getElementById('btn-limpar-form').addEventListener('click', () => limparFormularioItem(false));
-  document.getElementById('btn-novo-lancamento').addEventListener('click', incluirNovoLancamento);
-</script>
+      alert
 </body>
 </html>
